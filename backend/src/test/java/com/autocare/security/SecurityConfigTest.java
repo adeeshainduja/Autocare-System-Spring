@@ -3,10 +3,13 @@ package com.autocare.security;
 import com.autocare.common.exception.GlobalExceptionHandler;
 import com.autocare.health.controller.HealthController;
 import com.autocare.health.service.HealthService;
+import com.autocare.security.authorization.EnsureActiveUserFilter;
+import com.autocare.user.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -18,11 +21,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = HealthController.class)
-@Import({SecurityConfig.class, HealthService.class, RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class, GlobalExceptionHandler.class})
+@Import({
+        SecurityConfig.class,
+        HealthService.class,
+        RestAuthenticationEntryPoint.class,
+        RestAccessDeniedHandler.class,
+        GlobalExceptionHandler.class,
+        EnsureActiveUserFilter.class
+})
 class SecurityConfigTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockBean
+    private UserRepository userRepository;
 
     @Test
     @DisplayName("Protected endpoint should reject unauthenticated access with HTTP 401 JSON")

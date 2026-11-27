@@ -4,6 +4,8 @@ import com.autocare.health.service.HealthService;
 import com.autocare.security.RestAccessDeniedHandler;
 import com.autocare.security.RestAuthenticationEntryPoint;
 import com.autocare.security.SecurityConfig;
+import com.autocare.security.authorization.EnsureActiveUserFilter;
+import com.autocare.user.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,11 +21,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(HealthController.class)
-@Import({SecurityConfig.class, HealthService.class, RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class})
+@Import({SecurityConfig.class, HealthService.class, RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class, EnsureActiveUserFilter.class})
 class HealthControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockBean
+    private UserRepository userRepository;
 
     @Test
     @DisplayName("GET /api/v1/health should be publicly accessible and return UP status")

@@ -1,24 +1,155 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { useHealthCheck } from './hooks/useHealthCheck';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import LandingPage from './pages/LandingPage';
-import { useHealthCheck } from './hooks/useHealthCheck';
+import Dashboard from './pages/Dashboard';
+import Unauthorized from './pages/Unauthorized';
+import NotFound from './pages/NotFound';
+import Login from './features/auth/pages/Login';
+import UserManagement from './features/users/pages/UserManagement';
+import ServicesPage from './features/masterData/services/pages/ServicesPage';
+import CustomerList from './features/customers/pages/CustomerList';
+import CustomerCreate from './features/customers/pages/CustomerCreate';
+import CustomerDetails from './features/customers/pages/CustomerDetails';
+import VehicleList from './features/vehicles/pages/VehicleList';
+import VehicleCreate from './features/vehicles/pages/VehicleCreate';
+import VehicleDetails from './features/vehicles/pages/VehicleDetails';
+import CompanyList from './features/companies/pages/CompanyList';
+import CompanyCreate from './features/companies/pages/CompanyCreate';
+import CompanyDetails from './features/companies/pages/CompanyDetails';
+import ProtectedRoute from './routes/ProtectedRoute';
 
-export default function App() {
+function AppContent() {
   const healthState = useHealthCheck();
 
   return (
+    <div className="min-h-screen flex flex-col bg-[#F6F7F9]">
+      <Navbar healthState={healthState} />
+      <main className="flex-1 flex flex-col">
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/" element={<LandingPage healthState={healthState} />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/unauthorized" element={<Unauthorized />} />
+
+          {/* Protected Routes (Authenticated) */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/master-data/services"
+            element={
+              <ProtectedRoute>
+                <ServicesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/customers"
+            element={
+              <ProtectedRoute>
+                <CustomerList />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/customers/new"
+            element={
+              <ProtectedRoute>
+                <CustomerCreate />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/customers/:id"
+            element={
+              <ProtectedRoute>
+                <CustomerDetails />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/vehicles"
+            element={
+              <ProtectedRoute>
+                <VehicleList />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/vehicles/new"
+            element={
+              <ProtectedRoute>
+                <VehicleCreate />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/vehicles/:id"
+            element={
+              <ProtectedRoute>
+                <VehicleDetails />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/companies"
+            element={
+              <ProtectedRoute>
+                <CompanyList />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/companies/new"
+            element={
+              <ProtectedRoute>
+                <CompanyCreate />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/companies/:id"
+            element={
+              <ProtectedRoute>
+                <CompanyDetails />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Admin Protected Routes */}
+          <Route
+            path="/admin/users"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <UserManagement />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Catch-all 404 */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
     <Router>
-      <div className="min-h-screen flex flex-col bg-[#F6F7F9]">
-        <Navbar healthState={healthState} />
-        <main className="flex-1 flex flex-col">
-          <Routes>
-            <Route path="/" element={<LandingPage healthState={healthState} />} />
-          </Routes>
-        </main>
-        <Footer />
-      </div>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
     </Router>
   );
 }

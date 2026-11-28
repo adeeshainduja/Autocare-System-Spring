@@ -1,11 +1,14 @@
 package com.autocare.masterdata.vehicletype.entity;
 
+import com.autocare.masterdata.carpetcategory.entity.CarpetCategory;
 import jakarta.persistence.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * JPA entity representing a vehicle category/type (e.g. Sedan, SUV, Van, Motorcycle).
@@ -35,6 +38,10 @@ public class VehicleType {
     @Column(name = "status", nullable = false, length = 20)
     private VehicleTypeStatus status = VehicleTypeStatus.ACTIVE;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -42,6 +49,14 @@ public class VehicleType {
     @LastModifiedDate
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "carpet_category_vehicle_type",
+            joinColumns = @JoinColumn(name = "vehicle_type_id"),
+            inverseJoinColumns = @JoinColumn(name = "carpet_category_id")
+    )
+    private Set<CarpetCategory> carpetCategories = new LinkedHashSet<>();
 
     public VehicleType() {
     }
@@ -98,6 +113,14 @@ public class VehicleType {
         this.status = status;
     }
 
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
@@ -112,5 +135,13 @@ public class VehicleType {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public Set<CarpetCategory> getCarpetCategories() {
+        return carpetCategories;
+    }
+
+    public void setCarpetCategories(Set<CarpetCategory> carpetCategories) {
+        this.carpetCategories = carpetCategories != null ? carpetCategories : new LinkedHashSet<>();
     }
 }

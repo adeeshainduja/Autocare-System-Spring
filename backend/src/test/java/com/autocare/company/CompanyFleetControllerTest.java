@@ -310,7 +310,8 @@ class CompanyFleetControllerTest {
                 "vehicleNumber", plate,
                 "driverName", "New Driver",
                 "driverMobile", "0779999999",
-                "currentMileage", 2500
+                "currentMileage", 2500,
+                "expectedVersion", created.version()
         );
 
         mockMvc.perform(put("/api/v1/vehicles/" + created.id())

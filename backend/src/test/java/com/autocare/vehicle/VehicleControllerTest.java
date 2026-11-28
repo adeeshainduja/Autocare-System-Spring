@@ -287,7 +287,8 @@ class VehicleControllerTest {
                 "0712223333",
                 36000,
                 41000,
-                "Updated mileage"
+                "Updated mileage",
+                created.version()
         );
 
         mockMvc.perform(put("/api/v1/vehicles/" + created.id())
@@ -391,7 +392,8 @@ class VehicleControllerTest {
         UpdateVehicleRequest conflictingUpdate = new UpdateVehicleRequest(
                 activeType.getId(),
                 plate1.replace("-", " ").toLowerCase(),
-                null, null, null, null, null, null, null, null, null, 100, null, null
+                null, null, null, null, null, null, null, null, null, 100, null, null,
+                v2.version()
         );
 
         mockMvc.perform(put("/api/v1/vehicles/" + v2.id())
@@ -423,7 +425,8 @@ class VehicleControllerTest {
                 "customerId", otherCustomer.getId(),
                 "vehicleTypeId", activeType.getId(),
                 "vehicleNumber", plate,
-                "currentMileage", 500
+                "currentMileage", 500,
+                "expectedVersion", created.version()
         );
 
         mockMvc.perform(put("/api/v1/vehicles/" + created.id())
@@ -432,6 +435,85 @@ class VehicleControllerTest {
                         .content(objectMapper.writeValueAsString(tamperedPayload)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.customerId").value(testCustomer.getId()));
+    }
+
+    @Test
+    @DisplayName("PUT /api/v1/vehicles/{id} rejects omitted expectedVersion (400), stale version (409), and concurrent edits")
+    @WithUserDetails(value = "staff_veh@autocare.local", setupBefore = TestExecutionEvent.TEST_EXECUTION)
+    void updateVehicle_requiresExpectedVersionAndPreventsConcurrentOverwrite() throws Exception {
+        CustomUserDetails actor = new CustomUserDetails(staffUser);
+        String plate = uniquePlate();
+        VehicleDto created = vehicleService.createVehicle(
+                new CreateVehicleRequest(testCustomer.getId(), activeType.getId(), plate, null, null, null, null, null, null, null, null, null, 100, null, null),
+                actor, null
+        );
+
+        // Omitted expectedVersion -> 400 Bad Request
+        mockMvc.perform(put("/api/v1/vehicles/" + created.id())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "vehicleTypeId", activeType.getId(),
+                                "vehicleNumber", plate,
+                                "currentMileage", 200
+                        ))))
+                .andExpect(status().isBadRequest());
+
+        // Stale expectedVersion -> 409 Conflict
+        mockMvc.perform(put("/api/v1/vehicles/" + created.id())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "vehicleTypeId", activeType.getId(),
+                                "vehicleNumber", plate,
+                                "currentMileage", 200,
+                                "expectedVersion", created.version() + 99
+                        ))))
+                .andExpect(status().isConflict());
+
+        // Concurrent updates with same expectedVersion -> exactly 1 succeeds and 1 returns 409 Conflict
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Object>> futures = new ArrayList<>();
+
+        for (int mileage : List.of(300, 400)) {
+            futures.add(pool.submit(() -> {
+                ready.countDown();
+                start.await(5, TimeUnit.SECONDS);
+                try {
+                    return vehicleService.updateVehicle(
+                            created.id(),
+                            new UpdateVehicleRequest(
+                                    activeType.getId(), plate, null, null, null, null, null, null, null, null, null,
+                                    mileage, null, null, created.version()
+                            ),
+                            actor,
+                            null
+                    );
+                } catch (Exception ex) {
+                    return ex;
+                }
+            }));
+        }
+
+        assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+        start.countDown();
+
+        int successes = 0;
+        int conflicts = 0;
+        for (Future<Object> f : futures) {
+            Object result = f.get(10, TimeUnit.SECONDS);
+            if (result instanceof VehicleDto) {
+                successes++;
+            } else if (result instanceof ApiException apiEx && apiEx.getStatus() == HttpStatus.CONFLICT) {
+                conflicts++;
+            }
+        }
+        pool.shutdownNow();
+
+        assertThat(successes).isEqualTo(1);
+        assertThat(conflicts).isEqualTo(1);
     }
 
     @Test

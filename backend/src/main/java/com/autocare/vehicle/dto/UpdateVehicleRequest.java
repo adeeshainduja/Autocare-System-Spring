@@ -53,27 +53,8 @@ public record UpdateVehicleRequest(
         @Size(max = 2000, message = "Notes must not exceed 2000 characters.")
         String notes,
 
+        @NotNull(message = "Expected vehicle version is required.")
         @Min(value = 0, message = "Expected version cannot be negative.")
         Long expectedVersion
 ) {
-    public UpdateVehicleRequest(
-            Long vehicleTypeId,
-            String vehicleNumber,
-            String makeModel,
-            String brand,
-            String model,
-            String yearOfManufacture,
-            String color,
-            String chassisNumber,
-            String engineNumber,
-            String driverName,
-            String driverMobile,
-            Integer currentMileage,
-            Integer nextServiceMileage,
-            String notes
-    ) {
-        this(vehicleTypeId, vehicleNumber, makeModel, brand, model, yearOfManufacture,
-                color, chassisNumber, engineNumber, driverName, driverMobile,
-                currentMileage, nextServiceMileage, notes, null);
-    }
 }

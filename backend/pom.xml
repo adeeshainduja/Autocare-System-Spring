@@ -56,6 +56,13 @@
             <artifactId>flyway-mysql</artifactId>
         </dependency>
 
+        <!-- Image Decoding (WebP support for ImageIO) -->
+        <dependency>
+            <groupId>com.twelvemonkeys.imageio</groupId>
+            <artifactId>imageio-webp</artifactId>
+            <version>3.12.0</version>
+        </dependency>
+
         <!-- Testing -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

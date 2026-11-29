@@ -34,8 +34,13 @@ frontend/.pnpm-debug.log*
 frontend/yarn-error.log*
 frontend/npm-debug.log*
 
+# Uploaded Local Storage (Never commit runtime uploads)
+data/
+backend/data/
+
 # Test & Coverage Outputs
 *.dumpstream
 coverage/
 .phpunit.result.cache
 .autocare-system - Copy (4)
+autocare-system - Copy (4)/autocare-system - Copy (4)

@@ -236,7 +236,7 @@ public class VehicleService {
                 Vehicle existing = vehicleRepository.findByIdWithDetails(id)
                         .orElseThrow(() -> new ResourceNotFoundException("Vehicle", "id", id));
 
-                if (request.expectedVersion() != null && !existing.getVersion().equals(request.expectedVersion())) {
+                if (request.expectedVersion() == null || !existing.getVersion().equals(request.expectedVersion())) {
                     throw new ApiException(
                             "Vehicle record was modified concurrently. Please refresh and try again.",
                             HttpStatus.CONFLICT

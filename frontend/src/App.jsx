@@ -11,6 +11,7 @@ import NotFound from './pages/NotFound';
 import Login from './features/auth/pages/Login';
 import UserManagement from './features/users/pages/UserManagement';
 import ServicesPage from './features/masterData/services/pages/ServicesPage';
+import VehicleTypesPage from './features/masterData/vehicleTypes/pages/VehicleTypesPage';
 import CustomerList from './features/customers/pages/CustomerList';
 import CustomerCreate from './features/customers/pages/CustomerCreate';
 import CustomerDetails from './features/customers/pages/CustomerDetails';
@@ -20,6 +21,13 @@ import VehicleDetails from './features/vehicles/pages/VehicleDetails';
 import CompanyList from './features/companies/pages/CompanyList';
 import CompanyCreate from './features/companies/pages/CompanyCreate';
 import CompanyDetails from './features/companies/pages/CompanyDetails';
+import SupplierList from './features/inventory/suppliers/pages/SupplierList';
+import SupplierCreate from './features/inventory/suppliers/pages/SupplierCreate';
+import SupplierDetails from './features/inventory/suppliers/pages/SupplierDetails';
+import ProductsPage from './features/inventory/products/pages/ProductsPage';
+import GrnList from './features/inventory/grns/pages/GrnList';
+import GrnCreate from './features/inventory/grns/pages/GrnCreate';
+import GrnDetails from './features/inventory/grns/pages/GrnDetails';
 import ProtectedRoute from './routes/ProtectedRoute';
 
 function AppContent() {
@@ -49,6 +57,14 @@ function AppContent() {
             element={
               <ProtectedRoute>
                 <ServicesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/master-data/vehicle-types"
+            element={
+              <ProtectedRoute>
+                <VehicleTypesPage />
               </ProtectedRoute>
             }
           />
@@ -121,6 +137,62 @@ function AppContent() {
             element={
               <ProtectedRoute>
                 <CompanyDetails />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/inventory/suppliers"
+            element={
+              <ProtectedRoute>
+                <SupplierList />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/inventory/suppliers/new"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <SupplierCreate />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/inventory/suppliers/:id"
+            element={
+              <ProtectedRoute>
+                <SupplierDetails />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/inventory/products"
+            element={
+              <ProtectedRoute>
+                <ProductsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/inventory/grns"
+            element={
+              <ProtectedRoute>
+                <GrnList />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/inventory/grns/new"
+            element={
+              <ProtectedRoute>
+                <GrnCreate />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/inventory/grns/:id"
+            element={
+              <ProtectedRoute>
+                <GrnDetails />
               </ProtectedRoute>
             }
           />

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import BranchSelector from '../../features/branches/components/BranchSelector';
 import ApiStatusBadge from '../common/ApiStatusBadge';
-import { Wrench, Users, LayoutDashboard, LogOut, Shield, UserCheck, Car, Building2 } from 'lucide-react';
+import { Wrench, Users, LayoutDashboard, LogOut, Shield, UserCheck, Car, Building2, Truck, Package, ClipboardList } from 'lucide-react';
 
 export default function Navbar({ healthState }) {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
@@ -51,6 +51,14 @@ export default function Navbar({ healthState }) {
                 </Link>
 
                 <Link
+                  to="/master-data/vehicle-types"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-200 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <Car className="w-4 h-4 text-blue-400" />
+                  Vehicle Types
+                </Link>
+
+                <Link
                   to="/customers"
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-200 hover:text-white hover:bg-white/10 transition-colors"
                 >
@@ -72,6 +80,30 @@ export default function Navbar({ healthState }) {
                 >
                   <Building2 className="w-4 h-4 text-blue-400" />
                   Companies
+                </Link>
+
+                <Link
+                  to="/inventory/suppliers"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-200 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <Truck className="w-4 h-4 text-blue-400" />
+                  Suppliers
+                </Link>
+
+                <Link
+                  to="/inventory/products"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-200 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <Package className="w-4 h-4 text-blue-400" />
+                  Products
+                </Link>
+
+                <Link
+                  to="/inventory/grns"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-200 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <ClipboardList className="w-4 h-4 text-blue-400" />
+                  GRNs
                 </Link>
 
                 {isAdmin && (

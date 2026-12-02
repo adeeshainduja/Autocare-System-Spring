@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import BranchSelector from '../../features/branches/components/BranchSelector';
 import ApiStatusBadge from '../common/ApiStatusBadge';
-import { Wrench, Users, LayoutDashboard, LogOut, Shield, UserCheck, Car, Building2, Truck, Package, ClipboardList } from 'lucide-react';
+import { Wrench, Users, LayoutDashboard, LogOut, Shield, UserCheck, Car, Building2, Truck, Package, ClipboardList, CreditCard, BarChart3 } from 'lucide-react';
 
 export default function Navbar({ healthState }) {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
@@ -104,6 +104,30 @@ export default function Navbar({ healthState }) {
                 >
                   <ClipboardList className="w-4 h-4 text-blue-400" />
                   GRNs
+                </Link>
+
+                <Link
+                  to="/inventory/supplier-payments"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-200 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <CreditCard className="w-4 h-4 text-blue-400" />
+                  Payments
+                </Link>
+
+                <Link
+                  to="/inventory/stock-report"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-200 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <BarChart3 className="w-4 h-4 text-blue-400" />
+                  Stock Report
+                </Link>
+
+                <Link
+                  to="/workshop/job-cards"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-200 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <Wrench className="w-4 h-4 text-blue-400" />
+                  Job Cards
                 </Link>
 
                 {isAdmin && (

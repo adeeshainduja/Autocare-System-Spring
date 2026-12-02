@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../../../context/AuthContext';
 import { servicesApi } from '../servicesApi';
 import ServiceFormModal from '../components/ServiceFormModal';
+import ServiceVehiclePricesModal from '../components/ServiceVehiclePricesModal';
 import ConfirmActionDialog from '../components/ConfirmActionDialog';
 import {
   Wrench,
@@ -16,6 +17,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCcw,
+  DollarSign,
 } from 'lucide-react';
 
 export default function ServicesPage() {
@@ -36,6 +38,12 @@ export default function ServicesPage() {
   const [formModal, setFormModal] = useState({
     isOpen: false,
     mode: 'create',
+    service: null,
+  });
+
+  // Vehicle Type Pricing modal state
+  const [pricingModal, setPricingModal] = useState({
+    isOpen: false,
     service: null,
   });
 
@@ -386,44 +394,55 @@ export default function ServicesPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right">
-                        {isAdmin ? (
-                          <div className="inline-flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setFormModal({ isOpen: true, mode: 'edit', service: svc })
-                              }
-                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-md text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
-                            >
-                              <Edit3 className="w-3.5 h-3.5 text-gray-500" />
-                              Edit
-                            </button>
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPricingModal({ isOpen: true, service: svc })}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors"
+                          >
+                            <DollarSign className="w-3.5 h-3.5" />
+                            Pricing
+                          </button>
 
-                            <button
-                              type="button"
-                              onClick={() => openConfirmToggle(svc)}
-                              className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition-colors ${
-                                isActive
-                                  ? 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-200'
-                                  : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
-                              }`}
-                            >
-                              {isActive ? 'Deactivate' : 'Activate'}
-                            </button>
+                          {isAdmin ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFormModal({ isOpen: true, mode: 'edit', service: svc })
+                                }
+                                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-md text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
+                              >
+                                <Edit3 className="w-3.5 h-3.5 text-gray-500" />
+                                Edit
+                              </button>
 
-                            <button
-                              type="button"
-                              onClick={() => openConfirmDelete(svc)}
-                              aria-label={`Delete ${svc.name}`}
-                              title="Delete service"
-                              className="inline-flex items-center p-1.5 text-rose-600 hover:bg-rose-50 rounded-md border border-transparent hover:border-rose-200 transition-colors"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-gray-400 italic">View Only</span>
-                        )}
+                              <button
+                                type="button"
+                                onClick={() => openConfirmToggle(svc)}
+                                className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition-colors ${
+                                  isActive
+                                    ? 'text-amber-700 bg-amber-50 hover:bg-amber-100 border-amber-200'
+                                    : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
+                                }`}
+                              >
+                                {isActive ? 'Deactivate' : 'Activate'}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => openConfirmDelete(svc)}
+                                aria-label={`Delete ${svc.name}`}
+                                title="Delete service"
+                                className="inline-flex items-center p-1.5 text-rose-600 hover:bg-rose-50 rounded-md border border-transparent hover:border-rose-200 transition-colors"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          ) : (
+                            <span className="text-xs text-gray-400 italic">View Only</span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -509,6 +528,14 @@ export default function ServicesPage() {
         onCancel={() =>
           setConfirmState({ isOpen: false, type: null, service: null, loading: false })
         }
+      />
+
+      <ServiceVehiclePricesModal
+        isOpen={pricingModal.isOpen}
+        service={pricingModal.service}
+        isAdmin={isAdmin}
+        onClose={() => setPricingModal({ isOpen: false, service: null })}
+        onSaved={(msg) => showTemporarySuccess(msg)}
       />
     </div>
   );

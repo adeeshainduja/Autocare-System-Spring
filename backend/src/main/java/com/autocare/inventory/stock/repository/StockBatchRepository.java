@@ -21,7 +21,6 @@ public interface StockBatchRepository extends JpaRepository<StockBatch, Long> {
     @Query("SELECT b FROM StockBatch b WHERE b.id = :id")
     Optional<StockBatch> findByIdForUpdate(@Param("id") Long id);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT b FROM StockBatch b
             WHERE b.branch.id = :branchId
@@ -44,6 +43,22 @@ public interface StockBatchRepository extends JpaRepository<StockBatch, Long> {
               AND b.remainingQuantity > 0
             """)
     BigDecimal sumAvailableQuantityByBranchAndProduct(
+            @Param("branchId") Long branchId,
+            @Param("productId") Long productId
+    );
+
+    @Query("""
+            SELECT b FROM StockBatch b
+            JOIN FETCH b.branch br
+            JOIN FETCH b.product p
+            JOIN FETCH p.uom u
+            JOIN FETCH b.supplier s
+            JOIN FETCH b.grn g
+            WHERE b.branch.id = :branchId
+              AND b.product.id = :productId
+            ORDER BY b.purchaseDate DESC, b.id DESC
+            """)
+    List<StockBatch> findByBranchIdAndProductIdWithDetails(
             @Param("branchId") Long branchId,
             @Param("productId") Long productId
     );

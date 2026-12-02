@@ -128,7 +128,7 @@ describe('Supplier Management UI (Phase 5.1)', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'B.S.K. Motors' })).toBeInTheDocument();
-    expect(screen.getByText(/Phase 5\.2 \/ 5\.3 Integration Point/i)).toBeInTheDocument();
+    expect(screen.getByText(/Branch Accounts Payable Summary/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Edit/i }));
     await user.click(screen.getByRole('button', { name: /Save Changes/i }));

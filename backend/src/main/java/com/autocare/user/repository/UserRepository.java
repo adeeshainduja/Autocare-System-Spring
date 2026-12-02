@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -31,4 +32,13 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     @EntityGraph(attributePaths = {"branches"})
     Page<User> findAll(Specification<User> spec, Pageable pageable);
+
+    @Query("""
+            SELECT DISTINCT u FROM User u
+            LEFT JOIN u.branches b
+            WHERE u.status = com.autocare.user.entity.UserStatus.ACTIVE
+              AND (u.role = com.autocare.user.entity.UserRole.ADMIN OR b.id = :branchId)
+            ORDER BY u.name ASC
+            """)
+    List<User> findActiveTechniciansForBranch(@Param("branchId") Long branchId);
 }

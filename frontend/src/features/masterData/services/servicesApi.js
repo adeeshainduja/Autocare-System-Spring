@@ -64,4 +64,20 @@ export const servicesApi = {
     const response = await apiClient.delete(`/master-data/services/${id}`);
     return response.data;
   },
+
+  /**
+   * Fetches vehicle-type-specific selling prices (and Admin-only costs) for a service.
+   */
+  async getServiceVehiclePrices(id) {
+    const response = await apiClient.get(`/master-data/services/${id}/vehicle-prices`);
+    return response.data?.data || [];
+  },
+
+  /**
+   * Updates vehicle-type-specific prices and costs for a service (Admin only).
+   */
+  async updateServiceVehiclePrices(id, prices) {
+    const response = await apiClient.put(`/master-data/services/${id}/vehicle-prices`, { prices });
+    return response.data;
+  },
 };

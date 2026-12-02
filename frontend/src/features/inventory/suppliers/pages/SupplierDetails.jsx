@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../../../context/AuthContext';
 import { supplierApi } from '../services/supplierApi';
+import { supplierPaymentApi } from '../../payments/services/supplierPaymentApi';
 import SupplierForm from '../components/SupplierForm';
 import ConfirmActionDialog from '../../../masterData/services/components/ConfirmActionDialog';
 import {
@@ -23,6 +24,7 @@ export default function SupplierDetails() {
   const { isAdmin } = useAuth();
 
   const [supplier, setSupplier] = useState(null);
+  const [payableSummary, setPayableSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState(location.state?.successMessage || '');
@@ -40,8 +42,12 @@ export default function SupplierDetails() {
     setLoading(true);
     setError('');
     try {
-      const data = await supplierApi.getSupplierById(id);
+      const [data, apSummary] = await Promise.all([
+        supplierApi.getSupplierById(id),
+        supplierPaymentApi.getSupplierPayableSummary(id).catch(() => null),
+      ]);
       setSupplier(data);
+      setPayableSummary(apSummary);
     } catch (err) {
       setError(
         err.response?.status === 404
@@ -249,24 +255,46 @@ export default function SupplierDetails() {
         </div>
       )}
 
-      {/* Future Phase 5.2 / 5.3 / 5.5 Integration Points */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-2">
-        <div className="flex items-center justify-between">
+      {/* Branch-Scoped Accounts Payable Summary (Phase 5.5) */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Package className="w-5 h-5 text-[#2563EB]" />
             <h2 className="text-base font-bold text-[#0B1849]">
-              Preferred Products & Branch-Scoped GRNs
+              Branch Accounts Payable Summary
             </h2>
           </div>
-          <span className="text-[11px] font-semibold px-2.5 py-1 rounded bg-blue-50 text-blue-700">
-            Phase 5.2 / 5.3 Integration Point
-          </span>
+          <Link
+            to={`/inventory/supplier-payments?supplierId=${supplier.id}`}
+            className="text-xs font-semibold text-blue-600 hover:underline"
+          >
+            View Supplier Payments &rarr;
+          </Link>
         </div>
-        <p className="text-xs text-gray-500">
-          Preferred products, branch-scoped Goods Received Notes (GRNs), and supplier payment
-          history will appear here once Products (5.2), GRNs (5.3), and Supplier Payments (5.5) are
-          implemented.
-        </p>
+        {payableSummary ? (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+            <div className="bg-gray-50 rounded-xl p-4">
+              <div className="text-xs text-gray-500">Confirmed GRNs ({payableSummary.confirmedGrnCount})</div>
+              <div className="text-lg font-bold text-gray-900 mt-1">
+                LKR {Number(payableSummary.confirmedGrnsTotal || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+            </div>
+            <div className="bg-emerald-50 rounded-xl p-4">
+              <div className="text-xs text-emerald-700">Total Paid</div>
+              <div className="text-lg font-bold text-emerald-800 mt-1">
+                LKR {Number(payableSummary.totalPaid || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+            </div>
+            <div className="bg-rose-50 rounded-xl p-4">
+              <div className="text-xs text-rose-700">Outstanding Payable</div>
+              <div className="text-lg font-bold text-rose-800 mt-1">
+                LKR {Number(payableSummary.outstandingBalance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-gray-500">No branch payable summary available.</p>
+        )}
       </div>
 
       <ConfirmActionDialog

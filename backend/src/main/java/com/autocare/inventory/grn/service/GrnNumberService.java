@@ -1,8 +1,10 @@
 package com.autocare.inventory.grn.service;
 
+import com.autocare.common.exception.ApiException;
 import com.autocare.inventory.grn.entity.GrnSequence;
 import com.autocare.inventory.grn.repository.GoodsReceivedNoteRepository;
 import com.autocare.inventory.grn.repository.GrnSequenceRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +41,13 @@ public class GrnNumberService {
         boolean hasNamedLock = false;
         try {
             Integer lockStatus = grnSequenceRepository.acquireNamedLock(lockName);
-            hasNamedLock = lockStatus != null && lockStatus == 1;
+            if (lockStatus == null || lockStatus != 1) {
+                throw new ApiException(
+                        "Unable to acquire GRN numbering lock. Please try again.",
+                        HttpStatus.SERVICE_UNAVAILABLE
+                );
+            }
+            hasNamedLock = true;
 
             int maxExisting = detectMaxExistingSequence(prefix);
             grnSequenceRepository.insertIgnoreSeries(series, maxExisting);

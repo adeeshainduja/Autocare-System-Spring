@@ -12,6 +12,8 @@ import com.autocare.inventory.grn.dto.GrnPageResponse;
 import com.autocare.inventory.grn.entity.GoodsReceivedNote;
 import com.autocare.inventory.grn.entity.GoodsReceivedNoteItem;
 import com.autocare.inventory.grn.repository.GoodsReceivedNoteRepository;
+import com.autocare.inventory.payment.dto.SupplierPaymentDto;
+import com.autocare.inventory.payment.repository.SupplierPaymentRepository;
 import com.autocare.inventory.product.entity.Product;
 import com.autocare.inventory.product.repository.ProductRepository;
 import com.autocare.inventory.stock.dto.StockBatchDto;
@@ -51,6 +53,7 @@ public class GrnService {
     private final GrnNumberService grnNumberService;
     private final LocalGrnAttachmentStorage attachmentStorage;
     private final StockBatchRepository stockBatchRepository;
+    private final SupplierPaymentRepository supplierPaymentRepository;
     private final AuditService auditService;
 
     public GrnService(
@@ -62,6 +65,7 @@ public class GrnService {
             GrnNumberService grnNumberService,
             LocalGrnAttachmentStorage attachmentStorage,
             StockBatchRepository stockBatchRepository,
+            SupplierPaymentRepository supplierPaymentRepository,
             AuditService auditService
     ) {
         this.grnRepository = grnRepository;
@@ -72,6 +76,7 @@ public class GrnService {
         this.grnNumberService = grnNumberService;
         this.attachmentStorage = attachmentStorage;
         this.stockBatchRepository = stockBatchRepository;
+        this.supplierPaymentRepository = supplierPaymentRepository;
         this.auditService = auditService;
     }
 
@@ -97,7 +102,7 @@ public class GrnService {
             trimmedStatus = null;
         }
 
-        Page<GrnDto> page = grnRepository.findFilteredByBranch(
+        Page<GoodsReceivedNote> rawPage = grnRepository.findFilteredByBranch(
                 activeBranch.getId(),
                 trimmedSearch,
                 supplierId,
@@ -105,7 +110,25 @@ public class GrnService {
                 dateFrom,
                 dateTo,
                 pageable
-        ).map(GrnDto::fromSummaryEntity);
+        );
+
+        List<Long> confirmedGrnIds = rawPage.getContent().stream()
+                .filter(g -> GoodsReceivedNote.STATUS_CONFIRMED.equalsIgnoreCase(g.getStatus()))
+                .map(GoodsReceivedNote::getId)
+                .toList();
+
+        java.util.Map<Long, BigDecimal> paidByGrnId = new java.util.HashMap<>();
+        if (!confirmedGrnIds.isEmpty()) {
+            for (Object[] row : supplierPaymentRepository.sumCompletedAmountsByGrnIds(confirmedGrnIds)) {
+                Long gId = ((Number) row[0]).longValue();
+                BigDecimal sum = row[1] instanceof BigDecimal bd ? bd : new BigDecimal(row[1].toString());
+                paidByGrnId.put(gId, sum);
+            }
+        }
+
+        Page<GrnDto> page = rawPage.map(grn ->
+                GrnDto.fromSummaryEntity(grn, paidByGrnId.getOrDefault(grn.getId(), BigDecimal.ZERO))
+        );
 
         long totalCount = grnRepository.countByBranchId(activeBranch.getId());
         long draftCount = grnRepository.countByBranchIdAndStatusIgnoreCase(activeBranch.getId(), GoodsReceivedNote.STATUS_DRAFT);
@@ -127,13 +150,23 @@ public class GrnService {
             throw new ApiException("Unauthorized access to this branch's GRN.", HttpStatus.FORBIDDEN);
         }
 
-        List<StockBatchDto> batches = GoodsReceivedNote.STATUS_CONFIRMED.equalsIgnoreCase(grn.getStatus())
+        boolean isConfirmed = GoodsReceivedNote.STATUS_CONFIRMED.equalsIgnoreCase(grn.getStatus());
+        List<StockBatchDto> batches = isConfirmed
                 ? stockBatchRepository.findByGrnIdWithDetails(grn.getId()).stream()
                 .map(b -> StockBatchDto.fromEntity(b, actor.isAdmin()))
                 .toList()
                 : List.<StockBatchDto>of();
 
-        return GrnDto.fromDetailEntity(grn, batches);
+        BigDecimal paidAmount = isConfirmed
+                ? supplierPaymentRepository.sumCompletedAmountByGrnId(grn.getId())
+                : BigDecimal.ZERO;
+        List<SupplierPaymentDto> payments = isConfirmed
+                ? supplierPaymentRepository.findByGrnIdWithDetails(grn.getId()).stream()
+                .map(SupplierPaymentDto::fromEntity)
+                .toList()
+                : List.<SupplierPaymentDto>of();
+
+        return GrnDto.fromDetailEntity(grn, batches, paidAmount, payments);
     }
 
     @Transactional

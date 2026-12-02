@@ -4,10 +4,13 @@ import com.autocare.common.dto.ApiResponse;
 import com.autocare.common.util.AppConstants;
 import com.autocare.masterdata.service.dto.CreateServiceRequest;
 import com.autocare.masterdata.service.dto.ServiceDto;
+import com.autocare.masterdata.service.dto.ServiceVehiclePriceItemDto;
 import com.autocare.masterdata.service.dto.UpdateServiceRequest;
 import com.autocare.masterdata.service.dto.UpdateServiceStatusRequest;
+import com.autocare.masterdata.service.dto.UpdateServiceVehiclePricesRequest;
 import com.autocare.masterdata.service.entity.ServiceStatus;
 import com.autocare.masterdata.service.service.ServiceCatalogService;
+import com.autocare.masterdata.service.service.ServiceVehiclePriceService;
 import com.autocare.security.authentication.CustomUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -21,6 +24,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -33,9 +37,14 @@ import java.util.Map;
 public class ServiceController {
 
     private final ServiceCatalogService serviceCatalogService;
+    private final ServiceVehiclePriceService serviceVehiclePriceService;
 
-    public ServiceController(ServiceCatalogService serviceCatalogService) {
+    public ServiceController(
+            ServiceCatalogService serviceCatalogService,
+            ServiceVehiclePriceService serviceVehiclePriceService
+    ) {
         this.serviceCatalogService = serviceCatalogService;
+        this.serviceVehiclePriceService = serviceVehiclePriceService;
     }
 
     @GetMapping
@@ -105,5 +114,29 @@ public class ServiceController {
     public ResponseEntity<ApiResponse<Void>> deleteService(@PathVariable Long id) {
         serviceCatalogService.deleteService(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/vehicle-prices")
+    public ResponseEntity<ApiResponse<List<ServiceVehiclePriceItemDto>>> getVehiclePrices(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails currentUser
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                serviceVehiclePriceService.getVehiclePrices(id, currentUser)
+        ));
+    }
+
+    @PutMapping("/{id}/vehicle-prices")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<ServiceVehiclePriceItemDto>>> updateVehiclePrices(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateServiceVehiclePricesRequest request,
+            @AuthenticationPrincipal CustomUserDetails currentUser,
+            HttpServletRequest httpRequest
+    ) {
+        List<ServiceVehiclePriceItemDto> updated = serviceVehiclePriceService.updateVehiclePrices(
+                id, request, currentUser, httpRequest
+        );
+        return ResponseEntity.ok(ApiResponse.success("Service prices and costs updated successfully.", updated));
     }
 }

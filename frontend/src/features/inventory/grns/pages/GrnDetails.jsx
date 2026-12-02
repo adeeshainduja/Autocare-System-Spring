@@ -9,10 +9,15 @@ import {
   Info,
   AlertCircle,
   CheckCircle2,
+  CreditCard,
+  RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '../../../../context/AuthContext';
 import ConfirmActionDialog from '../../../masterData/services/components/ConfirmActionDialog';
 import GrnPrintView from '../components/GrnPrintView';
+import RecordPaymentModal from '../../payments/components/RecordPaymentModal';
+import ReversePaymentModal from '../../payments/components/ReversePaymentModal';
+import PaymentReceiptModal from '../../payments/components/PaymentReceiptModal';
 import { grnApi } from '../services/grnApi';
 
 export default function GrnDetails() {
@@ -32,6 +37,9 @@ export default function GrnDetails() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [selectedReversePayment, setSelectedReversePayment] = useState(null);
+  const [selectedReceiptPayment, setSelectedReceiptPayment] = useState(null);
 
   const loadGrn = useCallback(async () => {
     setLoading(true);
@@ -185,6 +193,17 @@ export default function GrnDetails() {
             <Printer className="w-4 h-4" />
             Print View
           </button>
+
+          {isAdmin && grn.status === 'confirmed' && Number(grn.outstandingAmount || 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowPaymentModal(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm"
+            >
+              <CreditCard className="w-4 h-4" />
+              Record Payment
+            </button>
+          )}
 
           {isAdmin && grn.status === 'draft' && (
             <>
@@ -426,7 +445,134 @@ export default function GrnDetails() {
         </div>
       )}
 
+      {grn.status === 'confirmed' && (
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">Accounts Payable &amp; Payments</h2>
+              <p className="text-xs text-gray-500">
+                Status:{' '}
+                <span className="font-semibold text-gray-900">{grn.paymentStatus || 'Unpaid'}</span>
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-6 text-sm">
+              <div>
+                <span className="text-xs text-gray-500 block">GRN Total</span>
+                <span className="font-bold text-gray-900">
+                  LKR {Number(grn.totalAmount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div>
+                <span className="text-xs text-gray-500 block">Paid</span>
+                <span className="font-bold text-emerald-700">
+                  LKR {Number(grn.paidAmount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div>
+                <span className="text-xs text-gray-500 block">Outstanding</span>
+                <span className="font-bold text-rose-700">
+                  LKR {Number(grn.outstandingAmount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {grn.payments && grn.payments.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200 text-sm">
+                <thead className="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
+                  <tr>
+                    <th className="px-4 py-3 text-left">Payment #</th>
+                    <th className="px-4 py-3 text-left">Date</th>
+                    <th className="px-4 py-3 text-left">Method</th>
+                    <th className="px-4 py-3 text-left">Reference #</th>
+                    <th className="px-4 py-3 text-right">Amount (LKR)</th>
+                    <th className="px-4 py-3 text-center">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {grn.payments.map((p) => (
+                    <tr key={p.id}>
+                      <td className="px-4 py-3 font-semibold text-gray-900">{p.paymentNumber}</td>
+                      <td className="px-4 py-3 text-gray-700">{p.paymentDate}</td>
+                      <td className="px-4 py-3 text-xs uppercase text-gray-700">{p.paymentMethod?.replace('_', ' ')}</td>
+                      <td className="px-4 py-3 text-gray-600">{p.referenceNumber || '—'}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-gray-900">
+                        {Number(p.amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold uppercase ${
+                            p.status === 'reversed'
+                              ? 'bg-rose-100 text-rose-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedReceiptPayment(p)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          Receipt
+                        </button>
+                        {isAdmin && p.status === 'completed' && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedReversePayment(p)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            Reverse
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="px-6 py-4 text-xs text-gray-500">
+              No supplier payments recorded against this GRN yet.
+            </div>
+          )}
+        </div>
+      )}
+
       {showPrint && <GrnPrintView grn={grn} onClose={() => setShowPrint(false)} />}
+
+      <RecordPaymentModal
+        isOpen={showPaymentModal}
+        grn={grn}
+        onClose={() => setShowPaymentModal(false)}
+        onSuccess={async (res) => {
+          setShowPaymentModal(false);
+          setFlashSuccess(res?.message || 'Payment recorded successfully.');
+          await loadGrn();
+        }}
+      />
+
+      <ReversePaymentModal
+        isOpen={Boolean(selectedReversePayment)}
+        payment={selectedReversePayment}
+        onClose={() => setSelectedReversePayment(null)}
+        onSuccess={async (res) => {
+          setSelectedReversePayment(null);
+          setFlashSuccess(res?.message || 'Payment reversed successfully.');
+          await loadGrn();
+        }}
+      />
+
+      <PaymentReceiptModal
+        payment={selectedReceiptPayment}
+        onClose={() => setSelectedReceiptPayment(null)}
+      />
 
       <ConfirmActionDialog
         isOpen={showConfirmDialog}

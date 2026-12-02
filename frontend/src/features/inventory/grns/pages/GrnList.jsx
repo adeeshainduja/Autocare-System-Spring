@@ -229,6 +229,7 @@ export default function GrnList() {
                 <th className="px-4 py-3 text-left">Supplier</th>
                 <th className="px-4 py-3 text-left">Invoice #</th>
                 <th className="px-4 py-3 text-center">Status</th>
+                <th className="px-4 py-3 text-center">Payment</th>
                 <th className="px-4 py-3 text-right">Total (LKR)</th>
                 <th className="px-4 py-3 text-center">Attachment</th>
                 <th className="px-4 py-3 text-right">Actions</th>
@@ -268,6 +269,23 @@ export default function GrnList() {
                       >
                         {grn.status}
                       </span>
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      {grn.status === 'confirmed' ? (
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                            grn.paymentStatus === 'Paid'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : grn.paymentStatus === 'Partially Paid'
+                                ? 'bg-blue-100 text-blue-800'
+                                : 'bg-rose-100 text-rose-800'
+                          }`}
+                        >
+                          {grn.paymentStatus || 'Unpaid'}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-gray-400">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-gray-900">
                       {Number(grn.totalAmount || 0).toLocaleString('en-US', {

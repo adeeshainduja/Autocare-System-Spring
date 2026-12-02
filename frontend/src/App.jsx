@@ -28,6 +28,11 @@ import ProductsPage from './features/inventory/products/pages/ProductsPage';
 import GrnList from './features/inventory/grns/pages/GrnList';
 import GrnCreate from './features/inventory/grns/pages/GrnCreate';
 import GrnDetails from './features/inventory/grns/pages/GrnDetails';
+import SupplierPaymentsPage from './features/inventory/payments/pages/SupplierPaymentsPage';
+import StockReportPage from './features/inventory/reports/pages/StockReportPage';
+import JobCardList from './features/workshop/jobCards/pages/JobCardList';
+import JobCardCreate from './features/workshop/jobCards/pages/JobCardCreate';
+import JobCardDetails from './features/workshop/jobCards/pages/JobCardDetails';
 import ProtectedRoute from './routes/ProtectedRoute';
 
 function AppContent() {
@@ -193,6 +198,46 @@ function AppContent() {
             element={
               <ProtectedRoute>
                 <GrnDetails />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/inventory/supplier-payments"
+            element={
+              <ProtectedRoute>
+                <SupplierPaymentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/inventory/stock-report"
+            element={
+              <ProtectedRoute>
+                <StockReportPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/workshop/job-cards"
+            element={
+              <ProtectedRoute>
+                <JobCardList />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/workshop/job-cards/new"
+            element={
+              <ProtectedRoute>
+                <JobCardCreate />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/workshop/job-cards/:id"
+            element={
+              <ProtectedRoute>
+                <JobCardDetails />
               </ProtectedRoute>
             }
           />

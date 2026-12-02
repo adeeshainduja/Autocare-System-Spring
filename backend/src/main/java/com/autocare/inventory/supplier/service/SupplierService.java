@@ -347,34 +347,14 @@ public class SupplierService {
     }
 
     String formatCsvRow(String... fields) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < fields.length; i++) {
-            if (i > 0) sb.append(',');
-            sb.append(escapeCsvCell(fields[i]));
-        }
-        sb.append("\r\n");
-        return sb.toString();
+        return com.autocare.common.util.CsvExportUtils.toCsvLine(fields);
     }
 
     /**
      * Escapes a CSV cell and neutralizes spreadsheet formula injection (=, +, -, @, tab, CR).
      */
     String escapeCsvCell(String rawValue) {
-        String value = rawValue == null ? "" : rawValue;
-        String safe = value;
-        if (!value.isEmpty()) {
-            char first = value.charAt(0);
-            String trimmedLeading = value.stripLeading();
-            char firstNonSpace = trimmedLeading.isEmpty() ? '\0' : trimmedLeading.charAt(0);
-            if (isFormulaTrigger(first) || isFormulaTrigger(firstNonSpace)) {
-                safe = "'" + value;
-            }
-        }
-        return "\"" + safe.replace("\"", "\"\"") + "\"";
-    }
-
-    private boolean isFormulaTrigger(char c) {
-        return c == '=' || c == '+' || c == '-' || c == '@' || c == '\t' || c == '\r';
+        return com.autocare.common.util.CsvExportUtils.escapeCsvCell(rawValue);
     }
 
     private Supplier findOrThrow(Long id) {
